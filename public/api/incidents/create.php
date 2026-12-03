@@ -93,23 +93,26 @@ try {
     )");
 
     $sql = "INSERT INTO public.emergency_incidents
-        (emergency_type, description, persons_affected, latitude, longitude,
-         gps_accuracy, photo_path, status, reported_at, updated_at)
-        VALUES
-        (:emergency_type, :description, :persons_affected, :latitude, :longitude,
-         :gps_accuracy, :photo_path, 'reported', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-        RETURNING incident_id, reported_at, updated_at";
-
+    (emergency_type, description, persons_affected, latitude, longitude,
+     gps_accuracy, photo_path, status, reported_at, updated_at, geom)
+    VALUES
+    (:emergency_type, :description, :persons_affected, :latitude, :longitude,
+     :gps_accuracy, :photo_path, 'reported', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP,
+     ST_SetSRID(ST_MakePoint(:geom_longitude, :geom_latitude), 4326))
+    RETURNING incident_id, reported_at, updated_at";
+    
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
-        ':emergency_type' => $emergencyType,
-        ':description' => $description,
-        ':persons_affected' => $personsAffected,
-        ':latitude' => $latitude,
-        ':longitude' => $longitude,
-        ':gps_accuracy' => $accuracy,
-        ':photo_path' => $photoPath !== '' ? $photoPath : null
-    ]);
+    ':emergency_type' => $emergencyType,
+    ':description' => $description,
+    ':persons_affected' => $personsAffected,
+    ':latitude' => $latitude,
+    ':longitude' => $longitude,
+    ':gps_accuracy' => $accuracy,
+    ':photo_path' => $photoPath !== '' ? $photoPath : null,
+    ':geom_longitude' => $longitude,
+    ':geom_latitude' => $latitude
+]);
 
     $incident = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$incident) {
