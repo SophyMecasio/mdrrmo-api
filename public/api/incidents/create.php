@@ -53,15 +53,14 @@ try {
     if ($personsRaw === null || filter_var($personsRaw, FILTER_VALIDATE_INT) === false || (int)$personsRaw < 0) {
         respond(422, ['success' => false, 'message' => 'Enter a valid number of persons affected.']);
     }
-    if (!is_numeric($latitudeRaw) || !is_numeric($longitudeRaw)) {
-        respond(422, ['success' => false, 'message' => 'Valid GPS latitude and longitude are required.']);
-    }
-
-    $latitude = (float)$latitudeRaw;
-    $longitude = (float)$longitudeRaw;
+    $latitude = ($latitudeRaw === null || $latitudeRaw === '') ? null : (is_numeric($latitudeRaw) ? (float)$latitudeRaw : NAN);
+    $longitude = ($longitudeRaw === null || $longitudeRaw === '') ? null : (is_numeric($longitudeRaw) ? (float)$longitudeRaw : NAN);
     $personsAffected = (int)$personsRaw;
-    if (!is_finite($latitude) || !is_finite($longitude) ||
-        $latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+    if (($latitude === null) !== ($longitude === null)) {
+        respond(422, ['success' => false, 'message' => 'GPS latitude and longitude must both be provided.']);
+    }
+    if ($latitude !== null && (!is_finite($latitude) || !is_finite($longitude) ||
+        $latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180)) {
         respond(422, ['success' => false, 'message' => 'GPS coordinates are outside the valid range.']);
     }
 
@@ -77,6 +76,22 @@ try {
     }
 
     $pdo = getDatabaseConnection();
+
+    // Ensure the target table exists even if the Render service does not run SQL migrations.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS public.emergency_incidents (
+        incident_id BIGSERIAL PRIMARY KEY,
+        emergency_type VARCHAR(80) NOT NULL,
+        description TEXT NOT NULL,
+        persons_affected INTEGER NOT NULL DEFAULT 0,
+        latitude DOUBLE PRECISION,
+        longitude DOUBLE PRECISION,
+        gps_accuracy DOUBLE PRECISION,
+        photo_path TEXT,
+        status VARCHAR(40) NOT NULL DEFAULT 'reported',
+        reported_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )");
+
     $sql = "INSERT INTO public.emergency_incidents
         (emergency_type, description, persons_affected, latitude, longitude,
          gps_accuracy, photo_path, status, reported_at, updated_at)
