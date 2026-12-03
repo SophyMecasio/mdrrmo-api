@@ -77,9 +77,20 @@ try {
 
     $pdo = getDatabaseConnection();
 
-    // The table is provisioned by migrations/0003_create_emergency_incidents.sql.
-    // Do not run CREATE TABLE on every public submission: the Render API database
-    // user only needs INSERT permission on the already-provisioned table.
+    // Ensure the target table exists even if the Render service does not run SQL migrations.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS public.emergency_incidents (
+        incident_id BIGSERIAL PRIMARY KEY,
+        emergency_type VARCHAR(80) NOT NULL,
+        description TEXT NOT NULL,
+        persons_affected INTEGER NOT NULL DEFAULT 0,
+        latitude DOUBLE PRECISION,
+        longitude DOUBLE PRECISION,
+        gps_accuracy DOUBLE PRECISION,
+        photo_path TEXT,
+        status VARCHAR(40) NOT NULL DEFAULT 'reported',
+        reported_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )");
 
     $sql = "INSERT INTO public.emergency_incidents
         (emergency_type, description, persons_affected, latitude, longitude,
