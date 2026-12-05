@@ -36,6 +36,7 @@ try {
     }
 
     $emergencyType = trim((string)($data['emergency_type'] ?? ''));
+    $barangay = trim((string)($data['barangay'] ?? ''));
     $description = trim((string)($data['description'] ?? ''));
     $personsRaw = $data['persons_affected'] ?? null;
     $latitudeRaw = $data['latitude'] ?? null;
@@ -44,6 +45,10 @@ try {
     $photoPath = trim((string)($data['photo_path'] ?? ''));
 
     $allowedTypes = ['Flood','Fire','Landslide','Road Accident','Medical Emergency','Storm/Typhoon','Earthquake','Other'];
+    $allowedBarangays = ['Anahawan','Banday','Biasong','Bogo','Cabascan','Camansi','Cambite','Canlupao','Carnaga','Cawayan','Higosoan','Hinagtikan','Hinapo','Hugpa','Iniguihan Poblacion','Looc','Luan','Maanyag','Mag-Ata','Mapgap','Maslog','Ponong','Rizal','San Agustin','San Antonio','San Isidro','San Miguel','San Roque','Tinago'];
+    if (!in_array($barangay, $allowedBarangays, true)) {
+        respond(422, ['success' => false, 'message' => 'Please select a valid Tomas Oppus barangay.']);
+    }
     if (!in_array($emergencyType, $allowedTypes, true)) {
         respond(422, ['success' => false, 'message' => 'Please select a valid emergency type.']);
     }
@@ -91,12 +96,13 @@ try {
         reported_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     )");
+    $pdo->exec("ALTER TABLE public.emergency_incidents ADD COLUMN IF NOT EXISTS barangay VARCHAR(120)");
 
     $sql = "INSERT INTO public.emergency_incidents
-    (emergency_type, description, persons_affected, latitude, longitude,
+    (emergency_type, barangay, description, persons_affected, latitude, longitude,
      gps_accuracy, photo_path, status, reported_at, updated_at, geom)
     VALUES
-    (:emergency_type, :description, :persons_affected, :latitude, :longitude,
+    (:emergency_type, :barangay, :description, :persons_affected, :latitude, :longitude,
      :gps_accuracy, :photo_path, 'reported', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP,
      ST_SetSRID(ST_MakePoint(:geom_longitude, :geom_latitude), 4326))
     RETURNING incident_id, reported_at, updated_at";
@@ -104,6 +110,7 @@ try {
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
     ':emergency_type' => $emergencyType,
+    ':barangay' => $barangay,
     ':description' => $description,
     ':persons_affected' => $personsAffected,
     ':latitude' => $latitude,
