@@ -28,6 +28,8 @@ try {
     }
     require_once $databaseFile;
     $pdo = getDatabaseConnection();
+    // Keep older deployments compatible while adding barangay to the incident list.
+    $pdo->exec("ALTER TABLE public.emergency_incidents ADD COLUMN IF NOT EXISTS barangay VARCHAR(120)");
 
     $sql = "SELECT incident_id, emergency_type, barangay, description, persons_affected,
                    latitude, longitude, gps_accuracy, photo_path, status,
