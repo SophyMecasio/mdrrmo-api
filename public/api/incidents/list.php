@@ -29,7 +29,7 @@ try {
     require_once $databaseFile;
     $pdo = getDatabaseConnection();
 
-    $sql = "SELECT incident_id, emergency_type, description, persons_affected,
+    $sql = "SELECT incident_id, emergency_type, barangay, description, persons_affected,
                    latitude, longitude, gps_accuracy, photo_path, status,
                    reported_at, updated_at
             FROM public.emergency_incidents
